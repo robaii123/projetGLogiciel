@@ -1,6 +1,3 @@
-/**
- * 
- */
 package fr.u_paris.gla.project.idfm;
 
 import java.util.ArrayList;
@@ -26,7 +23,7 @@ public final class TraceEntry {
     // FIXME list of lists are bad practice in direct access...
     /** @return the list of paths */
     public List<List<StopEntry>> getPaths() {
-        return Collections.unmodifiableList(paths);
+        return paths;
     }
 
     /**
@@ -41,7 +38,7 @@ public final class TraceEntry {
         paths.add(new ArrayList<>(path));
     }
 
-      /**
+    /**
      * Récupère un chemin spécifique par son index.
      * @param index numéro du chemin (0, 1, ...)
      * @return Liste d'arrêts du chemin
@@ -76,5 +73,4 @@ public final class TraceEntry {
     public int hashCode() {
         return Objects.hash(lname, paths);
     }
-
 }

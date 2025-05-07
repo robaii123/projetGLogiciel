@@ -1,6 +1,3 @@
-/**
- * 
- */
 package fr.u_paris.gla.project.idfm;
 
 import java.text.MessageFormat;
@@ -14,42 +11,42 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.logging.Logger;
 
 import fr.u_paris.gla.project.io.NetworkFormat;
 import fr.u_paris.gla.project.utils.GPS;
 
 public final class CSVStreamProvider {
-    private static final NumberFormat GPS_FORMATTER            = NetworkFormat
-            .getGPSFormatter();
-    private static final NumberFormat MINUTES_SECOND_FORMATTER = NumberFormat
-            .getInstance(Locale.ENGLISH);
+    private static final Logger LOGGER = Logger.getLogger(CSVStreamProvider.class.getName());
+    
+    private static final NumberFormat GPS_FORMATTER = NetworkFormat.getGPSFormatter();
+    private static final NumberFormat MINUTES_SECOND_FORMATTER = NumberFormat.getInstance(Locale.ENGLISH);
+    
     static {
         MINUTES_SECOND_FORMATTER.setMinimumIntegerDigits(2);
     }
-    /** Number of seconds in a minute. */
-    private static final int  SECONDS_IN_MINUTES = 60;
-    private static final long SECONDS_IN_HOURS   = 3_600;
-    // Magically chosen values
-    /** Maximal speed in km/h */
-    private static final double MAX_SPEED             = 5;
-    /** Distance to reach maximal speed in km */
+
+    private static final int SECONDS_IN_MINUTES = 60;
+    private static final long SECONDS_IN_HOURS = 3_600;
+    
+    private static final double MAX_SPEED = 5;
     private static final double TWO_ACCELERATION_DISTANCE = 0.2;
 
     private String[] line = new String[NetworkFormat.NUMBER_COLUMNS];
 
-    private Iterator<TraceEntry>      currentTrace;
-    private Iterator<List<StopEntry>> currentPath         = Collections.emptyIterator();
-    private Iterator<StopEntry>       currentSegmentStart = Collections.emptyIterator();
-    private Iterator<StopEntry>       currentSegmentEnd   = Collections.emptyIterator();
-    Map<StopEntry, Set<StopEntry>>    lineSegments        = new HashMap<>();
+    private Iterator<TraceEntry> currentTrace;
+    private Iterator<List<StopEntry>> currentPath = Collections.emptyIterator();
+    private Iterator<StopEntry> currentSegmentStart = Collections.emptyIterator();
+    private Iterator<StopEntry> currentSegmentEnd = Collections.emptyIterator();
+    
+    Map<StopEntry, Set<StopEntry>> lineSegments = new HashMap<>();
 
     private StopEntry start = null;
-    private StopEntry end   = null;
+    private StopEntry end = null;
 
     private boolean hasNext = false;
-    private boolean onNext  = false;
+    private boolean onNext = false;
 
-    /** Create the stream provider */
     public CSVStreamProvider(Iterator<TraceEntry> traces) {
         this.currentTrace = traces;
     }
@@ -90,8 +87,6 @@ public final class CSVStreamProvider {
         }
     }
 
-    /** Move the reading head of path to the next one that has at least two
-     * elements */
     private void skipToNextCandidatePath() {
         currentSegmentStart = null;
         do {
@@ -121,8 +116,14 @@ public final class CSVStreamProvider {
         }
         this.onNext = false;
 
+        if (this.start == null || this.end == null) {
+            LOGGER.warning("Start or End stop is null, skipping this path...");
+            return null;
+        }
+
         fillStation(this.start, this.line, NetworkFormat.START_INDEX);
         fillStation(this.end, this.line, NetworkFormat.STOP_INDEX);
+        
         double distance = GPS.distance(this.start.latitude, this.start.longitude,
                 this.end.latitude, this.end.longitude);
         this.line[NetworkFormat.DISTANCE_INDEX] = NumberFormat.getInstance(Locale.ENGLISH)
@@ -135,34 +136,26 @@ public final class CSVStreamProvider {
         return Arrays.copyOf(this.line, this.line.length);
     }
 
-    /** @param stop1
-     * @param nextLine
-     * @param i */
     private static void fillStation(StopEntry stop, String[] nextLine, int index) {
+        if (stop == null) {
+            nextLine[index] = "Unknown Stop";
+            nextLine[index + 1] = "Unknown, Unknown";
+            return;
+        }
         nextLine[index] = stop.lname;
-        nextLine[index + 1] = MessageFormat.format("{0}, {1}", //$NON-NLS-1$
+        nextLine[index + 1] = MessageFormat.format("{0}, {1}",
                 GPS_FORMATTER.format(stop.latitude),
                 GPS_FORMATTER.format(stop.longitude));
-
     }
 
-    /** @param distanceToTime
-     * @return */
     private static String formatTime(long time) {
-        return MessageFormat.format("{0}:{1}", //$NON-NLS-1$
-                MINUTES_SECOND_FORMATTER.format(time / SECONDS_IN_MINUTES), MINUTES_SECOND_FORMATTER.format(time % SECONDS_IN_MINUTES));
+        return MessageFormat.format("{0}:{1}",
+                MINUTES_SECOND_FORMATTER.format(time / SECONDS_IN_MINUTES), 
+                MINUTES_SECOND_FORMATTER.format(time % SECONDS_IN_MINUTES));
     }
 
-    /** A tool method to give a delay to go through a certain distance.
-     * <p>
-     * This is a model with an linear acceleration and deceleration periods and a
-     * constant speed in between.
-     * 
-     * @param distance the distance (in km)
-     * @return the duration of the trip (in hours) */
     private static double distanceToTime(double distance) {
         return Math.max(0, distance - TWO_ACCELERATION_DISTANCE) / MAX_SPEED
                 + Math.pow(Math.min(distance, TWO_ACCELERATION_DISTANCE) / MAX_SPEED, 2);
     }
-
 }

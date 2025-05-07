@@ -1,6 +1,3 @@
-/**
- * 
- */
 package fr.u_paris.gla.project.idfm;
 
 import java.io.IOException;
@@ -130,19 +127,38 @@ public class IDFMNetworkExtractor {
 
     private static void addStop(String[] line, Map<String, TraceEntry> traces,
             List<StopEntry> stops) {
-        StopEntry entry = new StopEntry(line[IDFM_STOPS_NAME_INDEX],
-                Double.parseDouble(line[IDFM_STOPS_LON_INDEX]),
-                Double.parseDouble(line[IDFM_STOPS_LAT_INDEX]));
-        String rid = line[IDFM_STOPS_RID_INDEX];
-        traces.computeIfPresent(rid,
-                (String k, TraceEntry trace) -> addCandidate(trace, entry));
-        stops.add(entry);
+        // Vérifier si les valeurs de latitude et longitude sont valides
+        String longitudeStr = line[IDFM_STOPS_LON_INDEX];
+        String latitudeStr = line[IDFM_STOPS_LAT_INDEX];
+
+        // Vérification pour longitude et latitude
+        try {
+            double longitude = Double.parseDouble(longitudeStr);
+            double latitude = Double.parseDouble(latitudeStr);
+
+            StopEntry entry = new StopEntry(line[IDFM_STOPS_NAME_INDEX], longitude, latitude);
+            String rid = line[IDFM_STOPS_RID_INDEX];
+            traces.computeIfPresent(rid,
+                    (String k, TraceEntry trace) -> addCandidate(trace, entry));
+            stops.add(entry);
+        } catch (NumberFormatException e) {
+            // Log l'erreur si la conversion échoue, pour les lignes invalides
+            LOGGER.warning("Invalid coordinates: " + longitudeStr + ", " + latitudeStr + " for stop " + line[IDFM_STOPS_NAME_INDEX]);
+        }
     }
+
 
     private static void addLine(String[] line, Map<String, TraceEntry> traces) {
         TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX]);
         List<List<StopEntry>> buildPaths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
-        entry.getPaths().addAll(buildPaths);
+
+        // Manipulez directement paths sans utiliser de setter
+        if (entry.getPaths() == null) {
+            entry.getPaths().clear();  // S'assurer que getPaths() n'est pas null
+        }
+        entry.getPaths().clear();  // Vider les anciennes données
+        entry.getPaths().addAll(buildPaths);  // Ajouter les nouvelles données
+
         if (buildPaths.isEmpty()) {
             LOGGER.severe(() -> MessageFormat.format(
                     "Line {0} has no provided itinerary and was ignored", entry.lname));
