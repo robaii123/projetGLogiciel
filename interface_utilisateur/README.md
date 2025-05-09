@@ -53,11 +53,11 @@ Visualisation sur une carte
 Gestion des trajets et étapes
 Interface graphique interactive avec JavaFX
 
-##Configuration
+## Configuration
 
 Pour modifier les paramètres de l'application, éditez le fichier :
 src/main/resources/application.properties
 
-##Auteurs
+## Auteurs
 
 Nissrine ELABJANI
