@@ -110,3 +110,8 @@ app.team=Université Paris Team B
 - Oumaima Berkani
 - Ahmed Benlafqih
 - Université de Paris Cité - EIDD, 2025
+
+PS :  - We are still hvaing some issues with the size of the generated horaire csv as it keeps ever growing.
+      - time is still not excatly precise as we are suspecting time in the the mm:ss format is being interpretted as ss.
+
+
