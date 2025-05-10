@@ -1,5 +1,6 @@
 package fr.u_paris.project;
 
+
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -17,7 +18,7 @@ import fr.u_paris.project.Data.Stop;
 import fr.u_paris.project.Data.Segment;
 
 import fr.u_paris.project.idfm.IDFMNetworkExtractor;
-import fr.u_paris.project.Horaire.ScheduleGenerator;
+import fr.u_paris.project.Horaire.horaireGenerator;
 import fr.u_paris.project.Algo.Dijkstra;
 
 
@@ -42,7 +43,7 @@ public class App {
         IDFMNetworkExtractor.extract(new String[]{csvFile});
 
         if (generateHoraires) {
-            ScheduleGenerator.main(new String[]{csvFile, "horaire.csv"});
+            horaireGenerator.main(new String[]{csvFile, "horaire.csv"});
         }
 
         Network network = new Network();
