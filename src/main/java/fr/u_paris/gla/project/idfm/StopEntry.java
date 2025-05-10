@@ -4,7 +4,7 @@
 package fr.u_paris.gla.project.idfm;
 
 import java.text.MessageFormat;
-import java.util.List;
+//import java.util.List;
 import java.util.Objects;
 
 /** A transport stop data.

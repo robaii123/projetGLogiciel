@@ -15,6 +15,7 @@
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<maven.compiler.source>17</maven.compiler.source>
 		<maven.compiler.target>17</maven.compiler.target>
+		<javafx.version>20.0.2</javafx.version>
 	</properties>
 
 	<dependencies>
@@ -33,6 +34,24 @@
 			<artifactId>json</artifactId>
 			<version>20230618</version>
 		</dependency>
+		<dependency>
+			<groupId>org.openjfx</groupId>
+			<artifactId>javafx-controls</artifactId>
+			<version>${javafx.version}</version>
+			<classifier>linux</classifier>
+		</dependency>
+		<dependency>
+			<groupId>org.openjfx</groupId>
+			<artifactId>javafx-web</artifactId>
+			<version>${javafx.version}</version>
+			<classifier>linux</classifier>
+		</dependency>
+		<dependency>
+			<groupId>org.openjfx</groupId>
+			<artifactId>javafx-fxml</artifactId>
+			<version>${javafx.version}</version>
+			<classifier>linux</classifier>
+  </dependency>
 	</dependencies>
 
 	<build>
@@ -50,20 +69,33 @@
 					</archive>
 				</configuration>
 			</plugin>
+
 			<plugin>
         		<groupId>org.codehaus.mojo</groupId>
         		<artifactId>exec-maven-plugin</artifactId>
         		<version>3.1.0</version>
         		<configuration>
-            		<mainClass>fr.u_paris.gla.project.App</mainClass>
+            		<mainClass>fr.u_paris.gla.project.io.HoraireGenerator</mainClass> <!-- Point d'entrée modifié ici -->
         		</configuration>
-   			 </plugin>
+   			</plugin>
+
+			<plugin>
+				<groupId>org.openjfx</groupId>
+				<artifactId>javafx-maven-plugin</artifactId>
+				<version>0.0.8</version>
+				<configuration>
+					<mainClass>com.nissrine.itineraire.MainFX</mainClass>
+				</configuration>
+			</plugin>
+
 		</plugins>
+
 		<resources>
 			<resource>
-				<directory>src/main/resources-filtered</directory>
+				<directory>src/main/resources</directory> <!-- Répertoire des ressources avec les fichiers CSV -->
 				<filtering>true</filtering>
 			</resource>
 		</resources>
 	</build>
+
 </project>

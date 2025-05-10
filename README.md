@@ -1,36 +1,48 @@
 # Projet de GLA
 Version 2024
 
-## Description
-Ceci est l'archetype de projet de Génie Logiciel Avancé (GLA).
 
-Il s'agit d'un projet Java. Ce dépôt définit un système de build et une application simple. Il est nécéssaire de consulter le fichier [CONTRIBUTING.md](CONTRIBUTING.md) pour utiliser ce dépôt.
 
-## Lancement du programme
-Ce projet utilise [maven](https://maven.apache.org/) de Apache pour la gestion de construction.
+# Projet HoraireGenerator
 
-Afin de compiler et lancer les tests, éxecutez simplement
+Ce projet consiste à générer un fichier horaire à partir de données CSV. Il utilise Java et Maven pour l'exécution et la gestion du projet.
+
+## Fonctionnalités
+
+- Génération de fichiers horaires à partir de fichiers CSV.
+- Test unitaire pour valider la génération des horaires.
+- Gestion des arrêts et des horaires spéciaux dans le transport.
+
+## Fonctionnement
+
+1. Clonez le projet sur votre machine :
+   ```bash
+   git clone <URL_du_dépôt>
+   ```
+
+2. Accédez au répertoire du projet :
+
+```bash
+cd Time
 ```
-mvn verify
+
+3. Exécutez le projet avec Maven :
+
+```bash
+mvn clean install
+mvn exec:java
 ```
 
-Dans sa version initiale, le programme fournit est un simple code qui se lance en terminal ou en application graphique.
+4. Tests
 
-Une fois le programme compilé, vous trouverez un jar executable dans le dossier target. Au nom de jar près (version changeante), vous pourrez l'exécuter avec:
+### Exécution des tests unitaires
+
+Les tests unitaires sont réalisés avec **JUnit**. Vous pouvez exécuter les tests avec la commande suivante :
+
+```bash
+mvn test
 ```
-java -jar project-2024.1.0.0-SNAPSHOT.jar --info
-```
 
-L'option de lancement `--info` causera l'affichage dans la console d'informations de l'application.
 
-L'option de lancement `--gui` causera l'ouverture d'une fenêtre affichant le logo de l'Université de Paris.
 
-Pour lancer :
-```
-mvn compile
-mvn exec:java -Dexec.args="--test-reseau"
-mvn exec:java -Dexec.args="--generate-csv"
-mvn exec:java -Dexec.args="--test-liaisons"
-
-```
 
