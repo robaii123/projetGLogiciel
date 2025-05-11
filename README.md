@@ -29,9 +29,9 @@ Avant de commencer, assurez-vous d'avoir installé :
 
 ### Commandes d'installation
 1. Clonez le dépôt GitHub :
-   ```bash
-   git clone https://github.com/votre-utilisateur/votre-projet.git
-   cd votre-projet
+```bash
+git clone https://github.com/votre-utilisateur/votre-projet.git
+cd votre-projet
 ```
 2. Nettoyez et compilez le projet :
 ```bash
