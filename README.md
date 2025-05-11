@@ -77,6 +77,9 @@ ligne; [bifurcation1, bifurcation2, bifurcation3]; terminus; heure;
 ### Exemple :
 ```bash
 B; [2,1,3]; Borderouge; 7:00;
+
+video youtube
+https://youtu.be/ttUVmz_N28M
 ```
 
 ## Auteurs
