@@ -1,6 +1,11 @@
 # Projet de GLA
 Version 2024
 
+
+# Lien de la vidéo
+https://youtu.be/KqImFKuw-Ps?feature=shared
+
+
 # Application de Calcul d'Itinéraire : IDFM Navigator
 
 ## Description
