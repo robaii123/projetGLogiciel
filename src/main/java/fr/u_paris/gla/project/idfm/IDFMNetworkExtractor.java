@@ -1,6 +1,3 @@
-/**
- * 
- */
 package fr.u_paris.gla.project.idfm;
 
 import java.io.IOException;
@@ -14,7 +11,11 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.logging.SimpleFormatter;
 import java.util.stream.Stream;
+import java.io.File;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -23,142 +24,161 @@ import org.json.JSONObject;
 import fr.u_paris.gla.project.utils.CSVTools;
 import fr.u_paris.gla.project.utils.GPS;
 
-/** Code of an extractor for the data from IDF mobilite.
- * 
- * @author Emmanuel Bigeon */
 public class IDFMNetworkExtractor {
+    private static final Logger LOGGER = Logger.getLogger(IDFMNetworkExtractor.class.getName());
 
-    /** The logger for information on the process */
-    private static final Logger LOGGER = Logger
-            .getLogger(IDFMNetworkExtractor.class.getName());
-
-    // IDF mobilite API URLs
+    // URLs de l'API IDFM
     private static final String TRACE_FILE_URL = "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/traces-des-lignes-de-transport-en-commun-idfm/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B";
     private static final String STOPS_FILE_URL = "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/arrets-lignes/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B";
 
-    // IDF mobilite csv formats
-    private static final int IDFM_TRACE_ID_INDEX    = 0;
+    // Indices des colonnes dans les fichiers CSV
+    private static final int IDFM_TRACE_ID_INDEX = 0;
     private static final int IDFM_TRACE_SNAME_INDEX = 1;
-    private static final int IDFM_TRACE_SHAPE_INDEX = 6;
+    private static final int IDFM_TRACE_SHAPE_INDEX = 2;
 
-    private static final int IDFM_STOPS_RID_INDEX  = 0;
-    private static final int IDFM_STOPS_NAME_INDEX = 5;
-    private static final int IDFM_STOPS_LON_INDEX  = 6;
-    private static final int IDFM_STOPS_LAT_INDEX  = 7;
+    private static final int IDFM_STOPS_RID_INDEX = 0;
+    private static final int IDFM_STOPS_NAME_INDEX = 1;
+    private static final int IDFM_STOPS_LON_INDEX = 2;
+    private static final int IDFM_STOPS_LAT_INDEX = 3;
 
-    // Magically chosen values
-    /** A number of stops on each line */
-    private static final int GUESS_STOPS_BY_LINE = 5;
+    private static final double QUARTER_KILOMETER = 0.25;
 
-    // Well named constants
-    private static final double QUARTER_KILOMETER = .25;
-
-    /** Main entry point for the extractor of IDF mobilite data into a network as
-     * defined by this application.
-     * 
-     * @param args the arguments (expected one for the destination file) */
     public static void main(String[] args) {
-
         if (args.length != 1) {
-            LOGGER.severe("Invalid command line. Missing target file.");
+            System.out.println("Usage: IDFMNetworkExtractor <output-file.csv>");
+            System.out.println("Example: IDFMNetworkExtractor data/network.csv");
             return;
         }
 
-        Map<String, TraceEntry> traces = new HashMap<>();
+        String outputFile = args[0];
+        System.out.println("Début du traitement...");
+        
+        // Vérifier que le chemin de sortie se termine par .csv
+        if (!outputFile.toLowerCase().endsWith(".csv")) {
+            System.out.println("Le fichier de sortie doit avoir l'extension .csv");
+            return;
+        }
+        
+        // Créer le dossier parent du fichier de sortie s'il n'existe pas
+        File output = new File(outputFile);
+        File parentDir = output.getParentFile();
+        if (parentDir != null) {
+            parentDir.mkdirs();
+        }
+        
+        String tracesFile = "data/traces.csv";
+        String stopsFile = "data/stops.csv";
+
+        // Créer le dossier data s'il n'existe pas
+        new File("data").mkdirs();
+
+        // Télécharger les traces des lignes
         try {
-            CSVTools.readCSVFromURL(TRACE_FILE_URL,
-                    (String[] line) -> addLine(line, traces));
+            System.out.println("Téléchargement des traces des lignes...");
+            CSVTools.downloadCSVFromURL(TRACE_FILE_URL, tracesFile);
+            System.out.println("Traces téléchargées avec succès");
         } catch (IOException e) {
-            LOGGER.log(Level.SEVERE, "Error while reading the line paths", e);
+            System.err.println("Erreur lors du téléchargement des traces : " + e.getMessage());
+            return;
         }
 
-        List<StopEntry> stops = new ArrayList<>(traces.size() * GUESS_STOPS_BY_LINE);
+        // Télécharger les arrêts
         try {
-            CSVTools.readCSVFromURL(STOPS_FILE_URL,
-                    (String[] line) -> addStop(line, traces, stops));
+            System.out.println("Téléchargement des arrêts...");
+            CSVTools.downloadCSVFromURL(STOPS_FILE_URL, stopsFile);
+            System.out.println("Arrêts téléchargés avec succès");
         } catch (IOException e) {
-            LOGGER.log(Level.SEVERE, "Error while reading the stops", e);
+            System.err.println("Erreur lors du téléchargement des arrêts : " + e.getMessage());
+            return;
         }
 
-        cleanTraces(traces);
-
-        CSVStreamProvider provider = new CSVStreamProvider(traces.values().iterator());
-
+        // Formater les données dans le format requis
         try {
-            CSVTools.writeCSVToFile(args[0], Stream.iterate(provider.next(),
-                    t -> provider.hasNext(), t -> provider.next()));
+            System.out.println("Formatage des données...");
+            Path networkPath = Paths.get(outputFile);
+            Path schedulesPath = Paths.get("data/schedules.csv");
+            CSVFormatter.formatNetworkData(Paths.get(tracesFile), Paths.get(stopsFile), networkPath);
+            System.out.println("Données du réseau formatées avec succès dans : " + outputFile);
+
+            // Générer les horaires
+            System.out.println("Génération des horaires...");
+            ScheduleGenerator.generateSchedules(networkPath, schedulesPath);
+            System.out.println("Horaires générés avec succès dans : " + schedulesPath);
+            System.out.println("Traitement terminé !");
         } catch (IOException e) {
-            LOGGER.log(Level.SEVERE, e,
-                    () -> MessageFormat.format("Could not write in file {0}", args[0]));
+            System.err.println("Erreur lors du formatage des données : " + e.getMessage());
+            e.printStackTrace();
         }
     }
 
     private static void cleanTraces(Map<String, TraceEntry> traces) {
         Set<String> toRemove = new HashSet<>();
-        for (Entry<String, TraceEntry> traceEntry : traces.entrySet()) {
-            TraceEntry trace = traceEntry.getValue();
+        for (Entry<String, TraceEntry> entry : traces.entrySet()) {
+            TraceEntry trace = entry.getValue();
             if (!cleanLine(trace.getPaths())) {
-                LOGGER.severe(() -> MessageFormat.format(
-                        "Missing stop for line {0}. Line will be removed", trace.lname));
-                toRemove.add(traceEntry.getKey());
+                LOGGER.warning("Ligne supprimée car arrêts manquants : " + trace.lname);
+                toRemove.add(entry.getKey());
             }
         }
-
-        for (String string : toRemove) {
-            traces.remove(string);
-        }
+        toRemove.forEach(traces::remove);
     }
 
-    /** @param path */
-    private static boolean cleanLine(List<List<StopEntry>> stops) {
-        for (List<StopEntry> path : stops) {
+    private static boolean cleanLine(List<List<StopEntry>> paths) {
+        for (List<StopEntry> path : paths) {
             for (int i = 0; i < path.size(); i++) {
                 StopEntry stop = path.get(i);
-                if (!(stop instanceof UnidentifiedStopEntry)) {
-                    continue;
+                if (stop instanceof UnidentifiedStopEntry) {
+                    UnidentifiedStopEntry unidentified = (UnidentifiedStopEntry) stop;
+                    StopEntry resolved = unidentified.resolve();
+                    if (resolved == null) {
+                        return false;
+                    }
+                    path.set(i, resolved);
                 }
-                UnidentifiedStopEntry unidentified = (UnidentifiedStopEntry) stop;
-                StopEntry stopResolution = unidentified.resolve();
-                if (stopResolution == null) {
-                    return false;
-                }
-                path.set(i, stopResolution);
             }
         }
         return true;
     }
 
-    private static void addStop(String[] line, Map<String, TraceEntry> traces,
-            List<StopEntry> stops) {
-        StopEntry entry = new StopEntry(line[IDFM_STOPS_NAME_INDEX],
+    private static void addStop(String[] line, Map<String, TraceEntry> traces, List<StopEntry> stops) {
+        try {
+            StopEntry entry = new StopEntry(
+                line[IDFM_STOPS_NAME_INDEX],
                 Double.parseDouble(line[IDFM_STOPS_LON_INDEX]),
-                Double.parseDouble(line[IDFM_STOPS_LAT_INDEX]));
-        String rid = line[IDFM_STOPS_RID_INDEX];
-        traces.computeIfPresent(rid,
-                (String k, TraceEntry trace) -> addCandidate(trace, entry));
-        stops.add(entry);
+                Double.parseDouble(line[IDFM_STOPS_LAT_INDEX])
+            );
+            String rid = line[IDFM_STOPS_RID_INDEX];
+            traces.computeIfPresent(rid, (k, trace) -> addCandidate(trace, entry));
+            stops.add(entry);
+        } catch (Exception e) {
+            LOGGER.warning("Erreur lors de l'ajout de l'arrêt : " + e.getMessage());
+        }
     }
 
     private static void addLine(String[] line, Map<String, TraceEntry> traces) {
-        TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX]);
-        List<List<StopEntry>> buildPaths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
-        entry.getPaths().addAll(buildPaths);
-        if (buildPaths.isEmpty()) {
-            LOGGER.severe(() -> MessageFormat.format(
-                    "Line {0} has no provided itinerary and was ignored", entry.lname));
-        } else {
-            traces.put(line[IDFM_TRACE_ID_INDEX], entry);
+        try {
+            TraceEntry entry = new TraceEntry(line[IDFM_TRACE_SNAME_INDEX]);
+            List<List<StopEntry>> paths = buildPaths(line[IDFM_TRACE_SHAPE_INDEX]);
+            entry.getPaths().addAll(paths);
+            if (paths.isEmpty()) {
+                LOGGER.warning("Ligne ignorée car pas d'itinéraire : " + entry.lname);
+            } else {
+                traces.put(line[IDFM_TRACE_ID_INDEX], entry);
+            }
+        } catch (Exception e) {
+            LOGGER.warning("Erreur lors de l'ajout de la ligne : " + e.getMessage());
         }
     }
 
     private static TraceEntry addCandidate(TraceEntry trace, StopEntry entry) {
         for (List<StopEntry> path : trace.getPaths()) {
-            for (StopEntry stopEntry : path) {
-                if (stopEntry instanceof UnidentifiedStopEntry unidentified
-                        && GPS.distance(entry.latitude, entry.longitude,
-                                stopEntry.latitude,
-                                stopEntry.longitude) < QUARTER_KILOMETER) {
-                    unidentified.addCandidate(entry);
+            for (StopEntry stop : path) {
+                if (stop instanceof UnidentifiedStopEntry) {
+                    UnidentifiedStopEntry unidentified = (UnidentifiedStopEntry) stop;
+                    if (GPS.distance(entry.latitude, entry.longitude,
+                            stop.latitude, stop.longitude) < QUARTER_KILOMETER) {
+                        unidentified.addCandidate(entry);
+                    }
                 }
             }
         }
@@ -166,29 +186,23 @@ public class IDFMNetworkExtractor {
     }
 
     private static List<List<StopEntry>> buildPaths(String pathsJSON) {
-        List<List<StopEntry>> all = new ArrayList<>();
+        List<List<StopEntry>> paths = new ArrayList<>();
         try {
             JSONObject json = new JSONObject(pathsJSON);
-            JSONArray paths = json.getJSONArray("coordinates");
-            for (int i = 0; i < paths.length(); i++) {
-                JSONArray path = paths.getJSONArray(i);
+            JSONArray coordinates = json.getJSONArray("coordinates");
+            for (int i = 0; i < coordinates.length(); i++) {
+                JSONArray path = coordinates.getJSONArray(i);
                 List<StopEntry> stopsPath = new ArrayList<>();
                 for (int j = 0; j < path.length(); j++) {
-                    JSONArray coordinates = path.getJSONArray(j);
-
-                    StopEntry entry = new UnidentifiedStopEntry(coordinates.getDouble(0),
-                            coordinates.getDouble(1));
-
-                    stopsPath.add(entry);
+                    JSONArray point = path.getJSONArray(j);
+                    stopsPath.add(new UnidentifiedStopEntry(
+                        point.getDouble(0), point.getDouble(1)));
                 }
-
-                all.add(stopsPath);
+                paths.add(stopsPath);
             }
         } catch (JSONException e) {
-            // Ignoring invalid element!
-            LOGGER.log(Level.FINE, e,
-                    () -> MessageFormat.format("Invalid json element {0}", pathsJSON)); //$NON-NLS-1$
+            LOGGER.fine("JSON invalide ignoré : " + e.getMessage());
         }
-        return all;
+        return paths;
     }
 }
