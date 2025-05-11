@@ -38,7 +38,7 @@ cd votre-projet
 ```
 2. Nettoyez et compilez le projet :
 ```bash
-mvn clean compile
+mvn clean install
 ```
 3. Lancez l'application :
 ```bash
